@@ -43,7 +43,8 @@ Feel free to PR yours.
 
 Since v0.4.7 quickblog requires babashka v1.12.201 since it relies on the
 built-in [Nextjournal Markdown](https://github.com/nextjournal/markdown)
-library.
+library. Since v0.4.9 the `watch` task requires babashka v1.13.220, for
+[babashka.filewatcher](https://github.com/babashka/filewatcher).
 
 Quickblog is intended to be used as a library from your babashka project. The
 easiest way to use it is to add a task to your project's `bb.edn`.
