@@ -7,8 +7,7 @@
         io.github.nextjournal/markdown {:mvn/version "0.7.228"}
         org.babashka/cli {:mvn/version "0.6.50"}
         org.babashka/http-server {:mvn/version "0.1.14"}
-        babashka/babashka.pods {:git/url "https://github.com/babashka/pods"
-                                :git/sha "93081b75e66fb4c4d161f89e714c6b9e8d55c8d5"}
+        org.babashka/filewatcher {:mvn/version "0.1.0"}
         clj-commons/clj-yaml {:mvn/version "1.0.29"}}
  :aliases
  {:quickblog
