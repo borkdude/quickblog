@@ -7,7 +7,7 @@
         io.github.nextjournal/markdown {:mvn/version "0.7.228"}
         org.babashka/cli {:mvn/version "0.6.50"}
         org.babashka/http-server {:mvn/version "0.1.14"}
-        io.github.babashka/filewatcher {:git/sha "8353fe0f6f6715428eba4ac7d7cceb865dcd2840"}
+        org.babashka/filewatcher {:mvn/version "0.1.0"}
         clj-commons/clj-yaml {:mvn/version "1.0.29"}}
  :aliases
  {:quickblog
