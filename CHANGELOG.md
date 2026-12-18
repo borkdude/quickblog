@@ -4,6 +4,10 @@
 
 Instances of quickblog can be seen [here](https://github.com/borkdude/quickblog?tab=readme-ov-file#blogs-using-quickblog).
 
+## Unreleased
+
+- Bump babashka.filewatcher to 0.1.1. The `watch` task keeps watching a directory that is removed and comes back
+
 ## 0.4.9 (2026-12-18)
 
 - Watch files with [babashka.filewatcher](https://github.com/babashka/filewatcher) instead of the fswatcher pod. `watch` requires babashka 1.13.220 or later, or JDK 25 or later on the JVM
