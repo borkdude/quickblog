@@ -683,8 +683,10 @@
           watch (fn [path f]
                   (fw-watch path
                             (fn [{:keys [type] :as event}]
-                              (when (#{:add :change :unlink} type)
-                                (f event)))))
+                              (case type
+                                (:add :change :unlink) (f event)
+                                :error (println "Watch error:" (ex-message (:error event)))
+                                nil))))
           render-all! (fn []
                         (let [opts (-> opts
                                        (dissoc :cached-posts :posts)
@@ -739,7 +741,8 @@
                         (lib/copy-tree-modified assets-dir assets-out-dir))))]
 
             (map (fn [file]
-                   (when-not (= templates-dir (str file))
+                   (when (and (not= templates-dir (str file))
+                              (fs/exists? file))
                      (watch (str file)
                             (fn [{:keys [path type]}]
                               (println "Rendering system change detected; re-rendering all posts:"
