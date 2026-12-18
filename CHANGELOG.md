@@ -6,7 +6,7 @@ Instances of quickblog can be seen [here](https://github.com/borkdude/quickblog?
 
 ## Unreleased
 
-- Bump babashka.filewatcher to 0.1.1. The `watch` task keeps watching a directory that is removed and comes back
+- Bump babashka.filewatcher to 0.1.1. The `watch` task picks up an assets directory or rendering system file created while it runs, and keeps watching a directory that is removed and comes back
 
 ## 0.4.9 (2026-12-18)
 

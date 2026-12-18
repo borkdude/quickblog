@@ -729,26 +729,24 @@
                                (name type) (str path))
                       (render-all!)))
 
-             (when (fs/exists? assets-dir)
-               (watch assets-dir
-                      (fn [{:keys [path type]}]
-                        (println "Asset change detected:"
-                                 (name type) (str path))
-                        (when (= :unlink type)
-                          (let [file (fs/file assets-out-dir (fs/file-name path))]
-                            (println "Removing deleted asset:" (str file))
-                            (fs/delete-if-exists file)))
-                        (lib/copy-tree-modified assets-dir assets-out-dir))))]
+             (watch assets-dir
+                    (fn [{:keys [path type]}]
+                      (println "Asset change detected:"
+                               (name type) (str path))
+                      (when (= :unlink type)
+                        (let [file (fs/file assets-out-dir (fs/file-name path))]
+                          (println "Removing deleted asset:" (str file))
+                          (fs/delete-if-exists file)))
+                      (lib/copy-tree-modified assets-dir assets-out-dir)))]
 
-            (map (fn [file]
-                   (when (and (not= templates-dir (str file))
-                              (fs/exists? file))
-                     (watch (str file)
-                            (fn [{:keys [path type]}]
-                              (println "Rendering system change detected; re-rendering all posts:"
-                                       (name type) (str path))
-                              (render-all!)))))
-                 (set rendering-system-files))))]
+            (keep (fn [file]
+                    (when (not= templates-dir (str file))
+                      (watch (str file)
+                             (fn [{:keys [path type]}]
+                               (println "Rendering system change detected; re-rendering all posts:"
+                                        (name type) (str path))
+                               (render-all!)))))
+                  (set rendering-system-files))))]
       (if (not (false? block))
         @(promise)
         watchers))))
@@ -757,5 +755,5 @@
   "Stops each watcher in the list of `watchers`."
   [watchers]
   (let [unwatch (requiring-resolve 'babashka.filewatcher/close)]
-    (doseq [watcher (remove nil? watchers)]
+    (doseq [watcher watchers]
       (unwatch watcher))))
