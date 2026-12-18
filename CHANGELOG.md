@@ -4,12 +4,12 @@
 
 Instances of quickblog can be seen [here](https://github.com/borkdude/quickblog?tab=readme-ov-file#blogs-using-quickblog).
 
-## Unreleased
+## 0.4.8 (2026-12-18)
 
 - Watch files with [babashka.filewatcher](https://github.com/babashka/filewatcher) instead of the fswatcher pod. `watch` requires babashka 1.13.220 or later, or JDK 25 or later on the JVM
 - Watch rendering system for changes in `bb quickblog watch`
-  ([README](https://github.com/borkdude/quickblog#extending-the-rendering-system))([@jmglov]
-  (https://github.com/jmglov))
+  ([README](https://github.com/borkdude/quickblog#extending-the-rendering-system))
+  ([@jmglov](https://github.com/jmglov))
 - Fixed `:link-prev-next-posts` option ([@jmglov](https://github.com/jmglov))
 - Add `:pre-process-markdown-fn` and `:post-process-html-fn` options to
   transform each post's Markdown and HTML
