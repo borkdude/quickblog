@@ -59,6 +59,11 @@
       :default {:tags ["clojure"]}
       :group :post-config}
 
+     :link-prev-next-posts
+     {:desc "Add `prev` and `next` metadata to link to previous and next post by date"
+      :default false
+      :group :post-config}
+
      :num-index-posts
      {:desc "Number of most recent posts to show on the index page"
       :ref "<num>"
@@ -663,7 +668,7 @@
      {:desc "Block until interrupted"
       :default true}}}}
   [opts]
-  (let [{:keys [assets-dir assets-out-dir posts-dir templates-dir
+  (let [{:keys [assets-dir assets-out-dir posts-dir templates-dir rendering-system-files
                 block]
          :as opts}
         (-> opts
@@ -675,15 +680,22 @@
     (when (not (false? (:serve opts)))
       (serve opts false))
     (let [fw-watch (requiring-resolve 'babashka.filewatcher/watch)
-          watch (fn [dir f]
-                  (fw-watch dir
-                            (fn [event] (when-not (= :ready (:type event)) (f event)))
-                            {:ignore-initial true}))
+          watch (fn [path f]
+                  (fw-watch path
+                            (fn [{:keys [type] :as event}]
+                              (when (#{:add :change :unlink} type)
+                                (f event)))))
+          render-all! (fn []
+                        (let [opts (-> opts
+                                       (dissoc :cached-posts :posts)
+                                       render)]
+                          (reset! posts-cache (:posts opts))))
           watchers
-          [(watch posts-dir
-                  (fn [{:keys [path type]}]
-                    (println "Change detected:" (name type) (str path))
-                    (when (#{:add :change :unlink} type)
+          (doall
+           (concat
+            [(watch posts-dir
+                    (fn [{:keys [path type]}]
+                      (println "Change detected:" (name type) (str path))
                       (let [post-filename (-> (fs/file path) fs/file-name)]
                         ;; skip Emacs backup files and the like
                         (when (and (str/ends-with? post-filename ".md")
@@ -707,28 +719,33 @@
                                          (assoc :cached-posts @posts-cache
                                                 :posts posts)
                                          render)]
-                            (reset! posts-cache (:posts opts))))))))
+                            (reset! posts-cache (:posts opts)))))))
 
-           (watch templates-dir
-                  (fn [{:keys [path type]}]
-                    (when (#{:add :change :unlink} type)
+             (watch templates-dir
+                    (fn [{:keys [path type]}]
                       (println "Template change detected; re-rendering all posts:"
                                (name type) (str path))
-                      (let [opts (-> opts
-                                     (dissoc :cached-posts :posts)
-                                     render)]
-                        (reset! posts-cache (:posts opts))))))
+                      (render-all!)))
 
-           (when (fs/exists? assets-dir)
-             (watch assets-dir
-                    (fn [{:keys [path type]}]
-                      (println "Asset change detected:"
-                               (name type) (str path))
-                      (when (= :unlink type)
-                        (let [file (fs/file assets-out-dir (fs/file-name path))]
-                          (println "Removing deleted asset:" (str file))
-                          (fs/delete-if-exists file)))
-                      (lib/copy-tree-modified assets-dir assets-out-dir))))]]
+             (when (fs/exists? assets-dir)
+               (watch assets-dir
+                      (fn [{:keys [path type]}]
+                        (println "Asset change detected:"
+                                 (name type) (str path))
+                        (when (= :unlink type)
+                          (let [file (fs/file assets-out-dir (fs/file-name path))]
+                            (println "Removing deleted asset:" (str file))
+                            (fs/delete-if-exists file)))
+                        (lib/copy-tree-modified assets-dir assets-out-dir))))]
+
+            (map (fn [file]
+                   (when-not (= templates-dir (str file))
+                     (watch (str file)
+                            (fn [{:keys [path type]}]
+                              (println "Rendering system change detected; re-rendering all posts:"
+                                       (name type) (str path))
+                              (render-all!)))))
+                 (set rendering-system-files))))]
       (if (not (false? block))
         @(promise)
         watchers))))
