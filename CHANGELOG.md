@@ -4,9 +4,12 @@
 
 Instances of quickblog can be seen [here](https://github.com/borkdude/quickblog?tab=readme-ov-file#blogs-using-quickblog).
 
-## 0.4.8 (2026-12-18)
+## Unreleased
 
 - Watch files with [babashka.filewatcher](https://github.com/babashka/filewatcher) instead of the fswatcher pod. `watch` requires babashka 1.13.220 or later, or JDK 25 or later on the JVM
+
+## 0.4.8 (2026-12-18)
+
 - Watch rendering system for changes in `bb quickblog watch`
   ([README](https://github.com/borkdude/quickblog#extending-the-rendering-system))
   ([@jmglov](https://github.com/jmglov))
