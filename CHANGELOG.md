@@ -6,6 +6,7 @@ Instances of quickblog can be seen [here](https://github.com/borkdude/quickblog?
 
 ## Unreleased
 
+- Watch files with [babashka.filewatcher](https://github.com/babashka/filewatcher) instead of the fswatcher pod. `watch` requires babashka 1.13.220 or later, or JDK 22 or later on the JVM
 - Add `:pre-process-markdown-fn` and `:post-process-html-fn` options to
   transform each post's Markdown and HTML
   ([README](https://github.com/borkdude/quickblog#pre--and-post-processing-markdown))  ([@jmglov](https://github.com/jmglov))

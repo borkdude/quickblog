@@ -674,65 +674,68 @@
     (reset! posts-cache (:posts opts))
     (when (not (false? (:serve opts)))
       (serve opts false))
-    (let [load-pod (requiring-resolve 'babashka.pods/load-pod)]
-      (load-pod 'org.babashka/fswatcher "0.0.7")
-      (let [watch (requiring-resolve 'pod.babashka.fswatcher/watch)
-            watchers
-            [(watch posts-dir
-                    (fn [{:keys [path type]}]
-                      (println "Change detected:" (name type) (str path))
-                      (when (#{:create :remove :rename :write :write|chmod :chmod} type)
-                        (let [post-filename (-> (fs/file path) fs/file-name)]
-                          ;; skip Emacs backup files and the like
-                          (when (and (str/ends-with? post-filename ".md")
-                                     ;; emacs backup file
-                                     (not (str/starts-with? post-filename ".#")))
-                            (println "Re-rendering" post-filename)
-                            (let [post (lib/load-post opts path)
-                                  deleted? (not (fs/exists? path))
-                                  posts (cond
-                                          deleted?
-                                          (dissoc @posts-cache post-filename)
+    (let [fw-watch (requiring-resolve 'babashka.filewatcher/watch)
+          watch (fn [dir f]
+                  (fw-watch dir
+                            (fn [event] (when-not (= :ready (:type event)) (f event)))
+                            {:ignore-initial true}))
+          watchers
+          [(watch posts-dir
+                  (fn [{:keys [path type]}]
+                    (println "Change detected:" (name type) (str path))
+                    (when (#{:add :change :unlink} type)
+                      (let [post-filename (-> (fs/file path) fs/file-name)]
+                        ;; skip Emacs backup files and the like
+                        (when (and (str/ends-with? post-filename ".md")
+                                   ;; emacs backup file
+                                   (not (str/starts-with? post-filename ".#")))
+                          (println "Re-rendering" post-filename)
+                          (let [post (lib/load-post opts path)
+                                deleted? (not (fs/exists? path))
+                                posts (cond
+                                        deleted?
+                                        (dissoc @posts-cache post-filename)
 
-                                          (:quickblog/error post)
-                                          (do
-                                            (println (:quickblog/error post))
-                                            (dissoc @posts-cache post-filename))
+                                        (:quickblog/error post)
+                                        (do
+                                          (println (:quickblog/error post))
+                                          (dissoc @posts-cache post-filename))
 
-                                          :else
-                                          (assoc @posts-cache post-filename post))
-                                  opts (-> opts
-                                           (assoc :cached-posts @posts-cache
-                                                  :posts posts)
-                                           render)]
-                              (reset! posts-cache (:posts opts))))))))
+                                        :else
+                                        (assoc @posts-cache post-filename post))
+                                opts (-> opts
+                                         (assoc :cached-posts @posts-cache
+                                                :posts posts)
+                                         render)]
+                            (reset! posts-cache (:posts opts))))))))
 
-             (watch templates-dir
-                    (fn [{:keys [path type]}]
+           (watch templates-dir
+                  (fn [{:keys [path type]}]
+                    (when (#{:add :change :unlink} type)
                       (println "Template change detected; re-rendering all posts:"
                                (name type) (str path))
                       (let [opts (-> opts
                                      (dissoc :cached-posts :posts)
                                      render)]
-                        (reset! posts-cache (:posts opts)))))
+                        (reset! posts-cache (:posts opts))))))
 
-             (when (fs/exists? assets-dir)
-               (watch assets-dir
-                      (fn [{:keys [path type]}]
-                        (println "Asset change detected:"
-                                 (name type) (str path))
-                        (when (contains? #{:remove :rename} type)
-                          (let [file (fs/file assets-out-dir (fs/file-name path))]
-                            (println "Removing deleted asset:" (str file))
-                            (fs/delete-if-exists file)))
-                        (lib/copy-tree-modified assets-dir assets-out-dir))))]]
-        (if (not (false? block))
-          @(promise)
-          watchers)))))
+           (when (fs/exists? assets-dir)
+             (watch assets-dir
+                    (fn [{:keys [path type]}]
+                      (println "Asset change detected:"
+                               (name type) (str path))
+                      (when (= :unlink type)
+                        (let [file (fs/file assets-out-dir (fs/file-name path))]
+                          (println "Removing deleted asset:" (str file))
+                          (fs/delete-if-exists file)))
+                      (lib/copy-tree-modified assets-dir assets-out-dir))))]]
+      (if (not (false? block))
+        @(promise)
+        watchers))))
 
 (defn unwatch
   "Stops each watcher in the list of `watchers`."
   [watchers]
-  (let [unwatch (requiring-resolve 'pod.babashka.fswatcher/unwatch)]
+  (let [unwatch (requiring-resolve 'babashka.filewatcher/close)]
     (doseq [watcher (remove nil? watchers)]
       (unwatch watcher))))
